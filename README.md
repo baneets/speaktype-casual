@@ -1,4 +1,13 @@
-# SpeakType
+# SpeakType Casual
+
+> **This is a fork.** Upstream is [karansinghgit/speaktype](https://github.com/karansinghgit/speaktype)
+> by Karan Singh, MIT licensed. Everything below the divider is the original
+> README. This fork adds one feature: dictation that comes out looking like a
+> message you typed in a group chat instead of a memo.
+>
+> See **[CASUAL.md](CASUAL.md)** for what changed and why.
+
+---
 
 <div align="center">
 

@@ -363,6 +363,8 @@ struct GeneralSettingsTab: View {
                     }
                 }
 
+                WritingStyleSection()
+
                 // Spoken Language
                 SettingsSection {
                     SettingsSectionHeader(
@@ -683,6 +685,110 @@ struct PermissionsSettingsTab: View {
 }
 
 // MARK: - Supporting Components
+
+/// AI cleanup + writing-style controls.
+///
+/// Split out of `GeneralSettingsTab` because the prompt editor carries its own
+/// draft state: the text view writes on every keystroke, and persisting each
+/// one would rewrite `UserDefaults` mid-word.
+struct WritingStyleSection: View {
+    @AppStorage(AICleanup.enabledKey) private var aiCleanupEnabled: Bool = true
+    @AppStorage(AICleanup.lowercaseFirstKey) private var lowercaseFirst: Bool = true
+    @AppStorage(AICleanup.promptKey) private var savedPrompt: String = ""
+    @State private var draft: String = ""
+
+    private var unavailableReason: String? { AICleanup.unavailableReason }
+
+    var body: some View {
+        SettingsSection {
+            SettingsSectionHeader(
+                icon: "text.bubble",
+                title: "Writing Style",
+                subtitle: "Casual, lowercase, texting-style dictation"
+            )
+
+            VStack(alignment: .leading, spacing: 14) {
+                HStack {
+                    Text("AI cleanup")
+                        .font(Typography.bodyMedium)
+                        .foregroundStyle(Color.textPrimary)
+                    Spacer()
+                    Toggle("", isOn: $aiCleanupEnabled)
+                        .labelsHidden()
+                        .disabled(unavailableReason != nil)
+                }
+
+                Text(
+                    "Runs your transcript through Apple's on-device model using the instructions below. It only removes words — fillers, stutters, false starts — and any result containing a word you didn't say is thrown away, so nothing gets put in your mouth. Fully offline; if the model is slow or unavailable your raw transcript is used unchanged."
+                )
+                .font(Typography.captionSmall)
+                .foregroundStyle(Color.textMuted)
+                .fixedSize(horizontal: false, vertical: true)
+
+                if let unavailableReason {
+                    Text(unavailableReason)
+                        .font(Typography.captionSmall)
+                        .foregroundStyle(Color.orange)
+                }
+
+                Divider()
+
+                HStack {
+                    Text("Always start sentences lowercase")
+                        .font(Typography.bodyMedium)
+                        .foregroundStyle(Color.textPrimary)
+                    Spacer()
+                    Toggle("", isOn: $lowercaseFirst)
+                        .labelsHidden()
+                }
+
+                Text(
+                    "Lowercases the first letter of every sentence, not just the first one. Acronyms, emails, and URLs are left alone. Runs in code, so it applies every single time, with or without AI cleanup."
+                )
+                .font(Typography.captionSmall)
+                .foregroundStyle(Color.textMuted)
+                .fixedSize(horizontal: false, vertical: true)
+
+                Divider()
+
+                HStack {
+                    Text("Style instructions")
+                        .font(Typography.bodyMedium)
+                        .foregroundStyle(Color.textPrimary)
+                    Spacer()
+                    Button("Reset to default") {
+                        draft = AICleanup.defaultPrompt
+                        savedPrompt = ""
+                    }
+                    .buttonStyle(.plain)
+                    .font(Typography.captionSmall)
+                    .foregroundStyle(Color.textMuted)
+                    .disabled(savedPrompt.isEmpty)
+                }
+
+                TextEditor(text: $draft)
+                    .font(.system(size: 12, design: .monospaced))
+                    .scrollContentBackground(.hidden)
+                    .frame(minHeight: 160)
+                    .padding(8)
+                    .background(
+                        RoundedRectangle(cornerRadius: Constants.UI.cornerRadius)
+                            .stroke(Color.textMuted.opacity(0.25))
+                    )
+                    .disabled(!aiCleanupEnabled)
+                    .opacity(aiCleanupEnabled ? 1 : 0.5)
+                    .onChange(of: draft) { _, newValue in
+                        // Blank editor means "use the shipped default", which is
+                        // what an empty saved value already resolves to.
+                        savedPrompt =
+                            newValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                            ? "" : newValue
+                    }
+            }
+        }
+        .onAppear { draft = AICleanup.prompt }
+    }
+}
 
 struct SettingsSectionHeader: View {
     let icon: String
